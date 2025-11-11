@@ -1,15 +1,13 @@
-FROM ubuntu:latest
-LABEL authors="Alns1"
+# Etapa 1: construir o JAR com Maven
+FROM maven:3.9.4-eclipse-temurin-17 AS builder
+WORKDIR /app
+COPY pom.xml .
+COPY src ./src
+RUN mvn clean package -DskipTests
 
-
-RUN apt-get update
-RUN apt-get install openjdk-17-jdk -y
-COPY target .
-RUN apt-get install maven -y
-RUN mvn clean install
-
+# Etapa 2: rodar o app
+FROM eclipse-temurin:17-jdk-alpine
+WORKDIR /app
+COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 8080
-
-COPY --from=build /target/todolist-1.0.0-SNAPSHOT.jar app.jar
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java","-jar","app.jar"]
